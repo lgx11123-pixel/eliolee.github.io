@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>myNews Pro - Proxy Version</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', -apple-system, sans-serif; }
+        body { background: #0a0f1a; color: #e2e8f0; }
+        .skeleton { background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%); background-size: 200% 100%; animation: load 1s infinite; border-radius: 4px; }
+        @keyframes load { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .news-card { cursor: pointer; padding: 12px; border-radius: 10px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); transition: all 0.2s; }
+        .news-card:hover { background: rgba(255,255,255,0.06); transform: translateX(4px); }
+        .section-box { background: linear-gradient(180deg, #111827 0%, #0a0f1a 100%); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; overflow: hidden; }
+        .section-header { padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: background 0.2s; }
+        .section-header:hover { background: rgba(255,255,255,0.03); }
+        .section-content { max-height: 0; overflow: hidden; transition: max-height 0.4s ease-out, padding 0.3s; }
+        .section-content.open { max-height: 600px; padding: 16px; }
+        .refresh-btn { opacity: 0.4; cursor: pointer; transition: all 0.2s; }
+        .refresh-btn:hover { opacity: 1; color: #8b5cf6; }
+        .refreshing { animation: spin 0.6s linear infinite; opacity: 1 !important; color: #8b5cf6 !important; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .index-card { background: linear-gradient(135deg, #1a2332 0%, #0d1117 100%); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 14px 16px; min-width: 145px; cursor: pointer; transition: all 0.25s; }
+        .index-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.4); border-color: rgba(139,92,246,0.4); }
+        .up { color: #22c55e !important; }
+        .down { color: #ef4444 !important; }
+        .tag { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 5px; }
+        .tag-kr { background: #3b82f6; }
+        .tag-us { background: #ef4444; }
+        .tag-cn { background: #f97316; }
+        .tag-hk { background: #a855f7; }
+        .arrow { transition: transform 0.3s; }
+        .arrow.open { transform: rotate(180deg); }
+        .proxy-badge { background: #8b5cf6; color: white; font-size: 9px; padding: 2px 6px; border-radius: 4px; font-weight: 700; }
+    </style>
+</head>
+<body class="pb-36">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-50 bg-slate-900/95 backdrop-blur-xl border-b border-slate-700/50">
+        <div class="max-w-6xl mx-auto px-4 h-14 flex items-center gap-4">
+            <div class="flex items-center gap-2 cursor-pointer" onclick="location.reload()">
+                <div class="w-8 h-8 bg-gradient-to-br from-violet-500 to-purple-600 rounded-lg flex items-center justify-center">
+                    <i class="fa-solid fa-shield-alt text-white text-sm"></i>
+                </div>
+                <span class="text-lg font-black">myNews<span class="text-purple-400">Proxy</span></span>
+            </div>
+            <div class="flex-1 max-w-md relative">
+                <input type="text" id="searchInput" placeholder="뉴스 검색..." class="w-full bg-slate-800 border border-slate-600 rounded-xl py-2 pl-10 pr-4 text-sm outline-none focus:border-purple-500">
+                <i class="fa-solid fa-search absolute left-3.5 top-2.5 text-slate-400 text-sm"></i>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="proxy-badge">PROXY ENABLED</span>
+                <button onclick="refreshAll()" class="w-9 h-9 bg-slate-800 hover:bg-slate-700 rounded-lg flex items-center justify-center">
+                    <i class="fa-solid fa-rotate text-slate-300 text-sm"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto p-4 space-y-4">
+        <!-- Heatmap -->
+        <section class="section-box">
+            <div class="section-header" onclick="toggleSection('heatmap')">
+                <div class="flex items-center gap-3">
+                    <span class="text-xl">🗺️</span>
+                    <span class="font-bold text-sm text-white">S&P 500 Market Map</span>
+                </div>
+                <i class="fa-solid fa-chevron-down arrow text-slate-400 text-xs" id="heatmapArrow"></i>
+            </div>
+            <div class="section-content" id="heatmapContent">
+                <div style="height:380px;">
+                    <iframe scrolling="no" frameborder="0" src="https://www.tradingview-widget.com/embed-widget/stock-heatmap/?locale=kr#%7B%22dataSource%22%3A%22S%26P500%22%2C%22width%22%3A%22100%25%22%2C%22height%22%3A%22100%25%22%7D" style="width:100%;height:100%;"></iframe>
+                </div>
+            </div>
+        </section>
+
+        <!-- News Grid - With Proxy -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- KR: Donga Ilbo via Proxy -->
+            <section class="section-box" id="krSection">
+                <div class="section-header" onclick="toggleSection('kr')">
+                    <div class="flex items-center gap-3">
+                        <span class="tag tag-kr">🇰🇷 KR</span>
+                        <span class="font-semibold text-sm text-white">동아일보 전체뉴스</span>
+                        <span class="text-[8px] text-slate-400">PROXY</span>
+                        <i class="fa-solid fa-rotate refresh-btn text-[10px]" id="krRef" onclick="event.stopPropagation();loadNews('kr')"></i>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <a href="https://www.donga.com/" target="_blank" onclick="event.stopPropagation()" class="text-[10px] text-purple-400 font-bold">더보기</a>
+                        <i class="fa-solid fa-chevron-down arrow text-slate-400 text-xs" id="krArrow"></i>
+                    </div>
+                </div>
+                <div class="section-content" id="krContent"></div>
+            </section>
+            <!-- US: BBC Business via Proxy -->
+            <section class="section-box" id="usSection">
+                <div class="section-header" onclick="toggleSection('us')">
+                    <div class="flex items-center gap-3">
+                        <span class="tag tag-us">🇺🇸 US</span>
+                        <span class="font-semibold text-sm text-white">BBC 비즈니스 뉴스</span>
+                        <span class="text-[8px] text-slate-400">PROXY</span>
+                        <i class="fa-solid fa-rotate refresh-btn text-[10px]" id="usRef" onclick="event.stopPropagation();loadNews('us')"></i>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <a href="https://www.bbc.com/news/business" target="_blank" onclick="event.stopPropagation()" class="text-[10px] text-purple-400 font-bold">더보기</a>
+                        <i class="fa-solid fa-chevron-down arrow text-slate-400 text-xs" id="usArrow"></i>
+                    </div>
+                </div>
+                <div class="section-content" id="usContent"></div>
+            </section>
+            <!-- CN: Xinhua via Proxy -->
+            <section class="section-box" id="cnSection">
+                <div class="section-header" onclick="toggleSection('cn')">
+                    <div class="flex items-center gap-3">
+                        <span class="tag tag-cn">🇨🇳 CN</span>
+                        <span class="font-semibold text-sm text-white">신화통신사 중국뉴스</span>
+                        <span class="text-[8px] text-slate-400">PROXY</span>
+                        <i class="fa-solid fa-rotate refresh-btn text-[10px]" id="cnRef" onclick="event.stopPropagation();loadNews('cn')"></i>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <a href="http://www.xinhuanet.com/" target="_blank" onclick="event.stopPropagation()" class="text-[10px] text-purple-400 font-bold">더보기</a>
+                        <i class="fa-solid fa-chevron-down arrow text-slate-400 text-xs" id="cnArrow"></i>
+                    </div>
+                </div>
+                <div class="section-content" id="cnContent"></div>
+            </section>
+            <!-- HK: SCMP via Proxy -->
+            <section class="section-box" id="hkSection">
+                <div class="section-header" onclick="toggleSection('hk')">
+                    <div class="flex items-center gap-3">
+                        <span class="tag tag-hk">🇭🇰 HK</span>
+                        <span class="font-semibold text-sm text-white">SCMP 홍콩 뉴스</span>
+                        <span class="text-[8px] text-slate-400">PROXY</span>
+                        <i class="fa-solid fa-rotate refresh-btn text-[10px]" id="hkRef" onclick="event.stopPropagation();loadNews('hk')"></i>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <a href="https://www.scmp.com/news/hong-kong" target="_blank" onclick="event.stopPropagation()" class="text-[10px] text-purple-400 font-bold">더보기</a>
+                        <i class="fa-solid fa-chevron-down arrow text-slate-400 text-xs" id="hkArrow"></i>
+                    </div>
+                </div>
+                <div class="section-content" id="hkContent"></div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Fixed Indices Bar -->
+    <div class="fixed bottom-0 left-0 right-0 bg-slate-900/98 backdrop-blur-xl border-t border-slate-700/50 p-3 z-[100]">
+        <div class="max-w-6xl mx-auto">
+            <div class="flex gap-3 overflow-x-auto hide-scrollbar" id="indicesBar"></div>
+        </div>
+    </div>
+
+    <script>
+        // Same sources but with proxy wrapper
+        const RSS = {
+            'kr': 'https://rss.donga.com/total.xml',
+            'us': 'https://feeds.bbci.co.uk/news/business/rss.xml',
+            'cn': 'http://rss.sina.com.cn/news/china/focus15.xml',
+            'hk': 'https://www.scmp.com/rss/318208/feed'
+        };
+
+        // 지수별 링크
+        const INDEX_LINKS = {
+            'USD/KRW': 'https://www.tradingview.com/symbols/USDKRW/',
+            'HKD/KRW': 'https://www.google.com/finance/quote/HKD-KRW',
+            'DXY': 'https://www.tradingview.com/symbols/TVC-DXY/',
+            'KOSPI': 'https://finance.yahoo.com/quote/%5EKS11/',
+            'GOLD': 'https://www.tradingview.com/symbols/COMEX-GC1!/',
+            'SILVER': 'https://www.tradingview.com/symbols/COMEX-SI1!/',
+            'OIL': 'https://www.tradingview.com/symbols/NYMEX-CL1!/'
+        };
+
+        function toggleSection(id) {
+            const content = document.getElementById(id + (id === 'heatmap' ? 'Content' : 'Content'));
+            const arrow = document.getElementById(id + (id === 'heatmap' ? 'Arrow' : 'Arrow'));
+            content.classList.toggle('open');
+            arrow.classList.toggle('open');
+        }
+
+        async function loadNews(market) {
+            const content = document.getElementById(market + 'Content');
+            const btn = document.getElementById(market + 'Ref');
+            const arrow = document.getElementById(market + 'Arrow');
+            
+            btn.classList.add('refreshing');
+            content.innerHTML = '<div class="skeleton h-12 w-full mb-2"></div><div class="skeleton h-12 w-full"></div>';
+            
+            try {
+                // Use AllOrigins proxy to bypass CORS
+                const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(RSS[market])}`;
+                
+                const response = await fetch(proxyUrl);
+                if (!response.ok) throw new Error(`Proxy failed: ${response.status}`);
+                
+                const data = await response.json();
+                if (!data.contents) throw new Error('No content from proxy');
+                
+                const xmlText = data.contents;
+                if (xmlText.length < 500) throw new Error('Content too small');
+                
+                const doc = new DOMParser().parseFromString(xmlText, "text/xml");
+                const parseErrors = doc.getElementsByTagName("parsererror");
+                if (parseErrors.length > 0) throw new Error('XML parsing failed');
+                
+                const items = doc.getElementsByTagName("item");
+                if(items.length === 0) throw new Error('No news items found');
+                
+                content.innerHTML = '';
+                for(let i = 0; i < Math.min(5, items.length); i++) {
+                    const t = items[i].getElementsByTagName("title")[0]?.textContent || '';
+                    const l = items[i].getElementsByTagName("link")[0]?.textContent || '#';
+                    const s = getSourceName(market);
+                    const pd = items[i].getElementsByTagName("pubDate")[0]?.textContent;
+                    const d = pd ? new Date(pd) : new Date();
+                    
+                    const div = document.createElement('div');
+                    div.className = 'news-card opacity-0';
+                    div.style.transition = 'opacity 0.3s';
+                    div.onclick = () => window.open(l, '_blank');
+                    div.innerHTML = `
+                        <p class="text-[13px] font-semibold text-slate-100 line-clamp-2 leading-relaxed">${t}</p>
+                        <p class="text-[11px] text-slate-400 mt-1"><span class="text-purple-400">${s}</span> · ${d.toLocaleTimeString('ko',{hour:'2-digit',minute:'2-digit'})}</p>
+                    `;
+                    content.appendChild(div);
+                    setTimeout(() => div.style.opacity = '1', i * 60);
+                }
+                
+                content.classList.add('open');
+                arrow.classList.add('open');
+                
+            } catch(e) {
+                content.innerHTML = `<p class="text-sm text-red-400 text-center py-4">❌ 프록시를 통한 데이터 로드 실패<br><span class="text-xs">${e.message}</span></p>`;
+                content.classList.add('open');
+                arrow.classList.add('open');
+            }
+            btn.classList.remove('refreshing');
+        }
+
+        function getSourceName(market) {
+            const names = {
+                'kr': '동아일보',
+                'us': 'BBC Business',
+                'cn': '신화통신사',
+                'hk': 'SCMP'
+            };
+            return names[market] || '뉴스';
+        }
+
+        async function fetchYahoo(symbol) {
+            try {
+                const url = `https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?interval=1m&range=1d`;
+                const r = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`);
+                const j = await r.json();
+                const d = JSON.parse(j.contents).chart.result[0].meta;
+                const price = d.regularMarketPrice;
+                const prev = d.previousClose || price;
+                const diff = price - prev;
+                const pct = prev ? ((diff / prev) * 100).toFixed(2) : '0.00';
+                return { val: price.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}), pct, up: diff >= 0 };
+            } catch { return null; }
+        }
+
+        async function loadIndices() {
+            const bar = document.getElementById('indicesBar');
+            
+            const [fx, kospi, dxy, gold, silver, oil] = await Promise.all([
+                fetch('https://open.er-api.com/v6/latest/USD').then(r=>r.json()).catch(()=>null),
+                fetchYahoo('^KS11'),
+                fetchYahoo('DX-Y.NYB'),
+                fetchYahoo('GC=F'),
+                fetchYahoo('SI=F'),
+                fetchYahoo('CL=F')
+            ]);
+
+            const list = [
+                { name: 'USD/KRW', icon: '💵', val: fx?.rates?.KRW?.toFixed(2), pct: 'Live', up: true },
+                { name: 'HKD/KRW', icon: '🇭🇰', val: fx ? (fx.rates.KRW / fx.rates.HKD).toFixed(2) : null, pct: 'Live', up: true },
+                { name: 'DXY', icon: '📊', ...dxy },
+                { name: 'KOSPI', icon: '🇰🇷', ...kospi },
+                { name: 'GOLD', icon: '🥇', ...gold },
+                { name: 'SILVER', icon: '🥈', ...silver },
+                { name: 'OIL', icon: '🛢️', ...oil }
+            ];
+
+            bar.innerHTML = list.filter(a => a.val).map(a => `
+                <div class="index-card" onclick="window.open('${INDEX_LINKS[a.name]}','_blank')">
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="text-lg">${a.icon}</span>
+                        <span class="text-[10px] font-bold text-slate-400 uppercase">${a.name}</span>
+                    </div>
+                    <div class="text-base font-black text-white">${a.val}</div>
+                    <div class="text-[11px] font-bold ${a.up ? 'up' : 'down'} mt-1">
+                        <i class="fa-solid fa-caret-${a.up ? 'up' : 'down'} mr-1"></i>${a.pct === 'Live' ? 'Live' : (a.up ? '+' : '') + a.pct + '%'}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function refreshAll() {
+            ['kr','us','cn','hk'].forEach(m => loadNews(m));
+            loadIndices();
+        }
+
+        window.onload = () => { 
+            refreshAll(); 
+            setInterval(loadIndices, 5000);
+        };
+        
+        document.getElementById('searchInput').onkeypress = e => { 
+            if(e.key==='Enter') {
+                window.open(`https://news.google.com/search?q=${encodeURIComponent(e.target.value)}&hl=ko&gl=KR`,'_blank'); 
+            }
+        };
+    </script>
+</body>
+</html>
